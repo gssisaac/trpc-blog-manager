@@ -1,13 +1,13 @@
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '../trpc';
 
 import { TRPCError } from '@trpc/server';
-import { db } from '../../db';
+import { services } from '@/server/databases';
 import { z } from 'zod';
 
 export const tagRouter = createTRPCRouter({
   // Get all tags
   getAll: publicProcedure.query(async () => {
-    const tags = await db.tag.findMany();
+    const tags = await services.tag.findMany();
     return tags;
   }),
 
@@ -15,7 +15,7 @@ export const tagRouter = createTRPCRouter({
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ input }) => {
-      const tag = await db.tag.findById(input.id);
+      const tag = await services.tag.findById(input.id);
       if (!tag) {
         throw new TRPCError({
           code: 'NOT_FOUND',
@@ -34,7 +34,7 @@ export const tagRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const user = await db.user.findById(ctx.userId);
+      const user = await services.user.findById(ctx.userId);
       if (user?.role !== 'admin') {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -42,7 +42,7 @@ export const tagRouter = createTRPCRouter({
         });
       }
 
-      const tag = await db.tag.create({
+      const tag = await services.tag.create({
         name: input.name,
         slug: input.slug || input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       });
@@ -59,7 +59,7 @@ export const tagRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const user = await db.user.findById(ctx.userId);
+      const user = await services.user.findById(ctx.userId);
       if (user?.role !== 'admin') {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -68,7 +68,7 @@ export const tagRouter = createTRPCRouter({
       }
 
       const { id, ...updateData } = input;
-      const tag = await db.tag.update(id, updateData);
+      const tag = await services.tag.update(id, updateData);
       if (!tag) {
         throw new TRPCError({
           code: 'NOT_FOUND',
@@ -83,7 +83,7 @@ export const tagRouter = createTRPCRouter({
   delete: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const user = await db.user.findById(ctx.userId);
+      const user = await services.user.findById(ctx.userId);
       if (user?.role !== 'admin') {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -91,7 +91,7 @@ export const tagRouter = createTRPCRouter({
         });
       }
 
-      const success = await db.tag.delete(input.id);
+      const success = await services.tag.delete(input.id);
       if (!success) {
         throw new TRPCError({
           code: 'NOT_FOUND',

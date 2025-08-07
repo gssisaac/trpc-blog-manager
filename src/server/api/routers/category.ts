@@ -1,13 +1,13 @@
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '../trpc';
 
 import { TRPCError } from '@trpc/server';
-import { db } from '../../db';
+import { services } from '@/server/databases';
 import { z } from 'zod';
 
 export const categoryRouter = createTRPCRouter({
   // Get all categories
   getAll: publicProcedure.query(async () => {
-    const categories = await db.category.findMany();
+    const categories = await services.category.findMany();
     return categories;
   }),
 
@@ -15,7 +15,7 @@ export const categoryRouter = createTRPCRouter({
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ input }) => {
-      const category = await db.category.findById(input.id);
+      const category = await services.category.findById(input.id);
       if (!category) {
         throw new TRPCError({
           code: 'NOT_FOUND',
@@ -35,7 +35,7 @@ export const categoryRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const user = await db.user.findById(ctx.userId);
+      const user = await services.user.findById(ctx.userId);
       if (user?.role !== 'admin') {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -43,7 +43,7 @@ export const categoryRouter = createTRPCRouter({
         });
       }
 
-      const category = await db.category.create({
+      const category = await services.category.create({
         name: input.name,
         slug: input.slug || input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
         description: input.description || null,
@@ -62,7 +62,7 @@ export const categoryRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const user = await db.user.findById(ctx.userId);
+      const user = await services.user.findById(ctx.userId);
       if (user?.role !== 'admin') {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -71,7 +71,7 @@ export const categoryRouter = createTRPCRouter({
       }
 
       const { id, ...updateData } = input;
-      const category = await db.category.update(id, updateData);
+      const category = await services.category.update(id, updateData);
       if (!category) {
         throw new TRPCError({
           code: 'NOT_FOUND',
@@ -86,7 +86,7 @@ export const categoryRouter = createTRPCRouter({
   delete: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const user = await db.user.findById(ctx.userId);
+      const user = await services.user.findById(ctx.userId);
       if (user?.role !== 'admin') {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -94,7 +94,7 @@ export const categoryRouter = createTRPCRouter({
         });
       }
 
-      const success = await db.category.delete(input.id);
+      const success = await services.category.delete(input.id);
       if (!success) {
         throw new TRPCError({
           code: 'NOT_FOUND',

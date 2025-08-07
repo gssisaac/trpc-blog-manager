@@ -16,8 +16,8 @@ export default function BlogPostPage() {
   const { toast } = useToast();
   const [comment, setComment] = useState('');
 
-  const { data: post, refetch: refetchPost } = trpc.post.getById.useQuery(
-    { id: slug as string },
+  const { data: post, refetch: refetchPost } = trpc.post.getBySlug.useQuery(
+    { slug: slug as string },
     { enabled: !!slug }
   );
 
@@ -94,7 +94,7 @@ export default function BlogPostPage() {
         {/* Tags */}
         {post.tags && post.tags.length > 0 && (
           <div className="mt-8 flex flex-wrap gap-2">
-            {post.tags.map((tag) => (
+            {post.tags.map((tag: { id: string; name: string; slug: string }) => (
               <Link
                 key={tag.id}
                 href={`/tags/${tag.slug}`}
@@ -145,12 +145,19 @@ export default function BlogPostPage() {
 
           {/* Comments list */}
           <div className="space-y-6">
-            {post.comments?.map((comment) => (
+            {post.comments?.map((comment: { 
+              id: string; 
+              content: string; 
+              created_at: string; 
+              author_id: string; 
+              author_name: string | null; 
+              author_avatar: string | null 
+            }) => (
               <Card key={comment.id} className="p-6">
                 <div className="flex items-center mb-4">
                   <div>
                     <div className="font-medium text-gray-900">
-                      {comment.author_id}
+                      {comment.author_name || comment.author_id}
                     </div>
                     <div className="text-sm text-gray-500">
                       {new Date(comment.created_at).toLocaleDateString()}

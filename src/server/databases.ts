@@ -467,3 +467,12 @@ export const commentDb = {
     return !!result;
   },
 };
+
+
+export const services = {
+  user: userDb,
+  post: postDb,
+  category: categoryDb,
+  tag: tagDb,
+  comment: commentDb,
+}; 

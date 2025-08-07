@@ -2,7 +2,7 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import NextAuth from 'next-auth';
 import type { NextAuthOptions } from 'next-auth';
 import { compare } from 'bcrypt';
-import { db } from '../../../server/db';
+import { services } from '@/server/databases';
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -17,7 +17,7 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Missing credentials');
         }
 
-        const user = await db.user.findByEmail(credentials.email);
+        const user = await services.user.findByEmail(credentials.email);
         if (!user) {
           throw new Error('No user found');
         }

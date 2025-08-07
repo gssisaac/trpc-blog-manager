@@ -1,7 +1,7 @@
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '../trpc';
 
 import { TRPCError } from '@trpc/server';
-import { db } from '../../db';
+import { services } from '@/server/databases';
 import { z } from 'zod';
 
 export const commentRouter = createTRPCRouter({
@@ -9,7 +9,7 @@ export const commentRouter = createTRPCRouter({
   getByPost: publicProcedure
     .input(z.object({ postId: z.string() }))
     .query(async ({ input }) => {
-      const comments = await db.comment.findMany({ postId: input.postId });
+      const comments = await services.comment.findMany({ postId: input.postId });
       return comments;
     }),
 
@@ -24,7 +24,7 @@ export const commentRouter = createTRPCRouter({
     )
     .mutation(async ({ input, ctx }) => {
       // Verify post exists
-      const post = await db.post.findById(input.postId);
+      const post = await services.post.findById(input.postId);
       if (!post) {
         throw new TRPCError({
           code: 'NOT_FOUND',
@@ -34,7 +34,7 @@ export const commentRouter = createTRPCRouter({
 
       // Verify parent comment exists if provided
       if (input.parentId) {
-        const parentComment = await db.comment.findById(input.parentId);
+        const parentComment = await services.comment.findById(input.parentId);
         if (!parentComment) {
           throw new TRPCError({
             code: 'NOT_FOUND',
@@ -43,7 +43,7 @@ export const commentRouter = createTRPCRouter({
         }
       }
 
-      const comment = await db.comment.create({
+      const comment = await services.comment.create({
         content: input.content,
         post_id: input.postId,
         author_id: ctx.userId,
@@ -62,7 +62,7 @@ export const commentRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const comment = await db.comment.findById(input.id);
+      const comment = await services.comment.findById(input.id);
       if (!comment) {
         throw new TRPCError({
           code: 'NOT_FOUND',
@@ -71,7 +71,7 @@ export const commentRouter = createTRPCRouter({
       }
 
       // Check if user is author or admin
-      const user = await db.user.findById(ctx.userId);
+      const user = await services.user.findById(ctx.userId);
       if (comment.author_id !== ctx.userId && user?.role !== 'admin') {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -79,7 +79,7 @@ export const commentRouter = createTRPCRouter({
         });
       }
 
-      const updated = await db.comment.update(input.id, {
+      const updated = await services.comment.update(input.id, {
         content: input.content,
       });
 
@@ -90,7 +90,7 @@ export const commentRouter = createTRPCRouter({
   delete: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const comment = await db.comment.findById(input.id);
+      const comment = await services.comment.findById(input.id);
       if (!comment) {
         throw new TRPCError({
           code: 'NOT_FOUND',
@@ -99,7 +99,7 @@ export const commentRouter = createTRPCRouter({
       }
 
       // Check if user is author or admin
-      const user = await db.user.findById(ctx.userId);
+      const user = await services.user.findById(ctx.userId);
       if (comment.author_id !== ctx.userId && user?.role !== 'admin') {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -107,7 +107,7 @@ export const commentRouter = createTRPCRouter({
         });
       }
 
-      await db.comment.delete(input.id);
+      await services.comment.delete(input.id);
       return { success: true };
     }),
 });

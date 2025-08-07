@@ -1,8 +1,8 @@
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '../trpc';
 
 import { TRPCError } from '@trpc/server';
-import { db } from '../../db';
 import { hash } from 'bcrypt';
+import { services } from '@/server/databases';
 import { z } from 'zod';
 
 export const userRouter = createTRPCRouter({
@@ -14,7 +14,7 @@ export const userRouter = createTRPCRouter({
       }).optional()
     )
     .query(async ({ input }) => {
-      const users = await db.user.findMany(input);
+      const users = await services.user.findMany(input);
       return {
         users,
         count: users.length,
@@ -25,7 +25,7 @@ export const userRouter = createTRPCRouter({
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ input }) => {
-      const user = await db.user.findById(input.id);
+      const user = await services.user.findById(input.id);
       if (!user) {
         throw new TRPCError({
           code: 'NOT_FOUND',
@@ -47,7 +47,7 @@ export const userRouter = createTRPCRouter({
     )
     .mutation(async ({ input }) => {
       // Check if email already exists
-      const existing = await db.user.findMany();
+      const existing = await services.user.findMany();
       if (existing.some(u => u.email === input.email)) {
         throw new TRPCError({
           code: 'CONFLICT',
@@ -56,7 +56,7 @@ export const userRouter = createTRPCRouter({
       }
 
       const hashedPassword = await hash(input.password, 10);
-      const user = await db.user.create({
+      const user = await services.user.create({
         email: input.email,
         name: input.name,
         role: input.role,
@@ -82,7 +82,7 @@ export const userRouter = createTRPCRouter({
       const { id, ...updateData } = input;
       
       // Users can only update themselves (unless admin)
-      const currentUser = await db.user.findById(ctx.userId);
+      const currentUser = await services.user.findById(ctx.userId);
       if (currentUser?.role !== 'admin' && ctx.userId !== id) {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -90,7 +90,7 @@ export const userRouter = createTRPCRouter({
         });
       }
 
-      const user = await db.user.update(id, updateData);
+      const user = await services.user.update(id, updateData);
       if (!user) {
         throw new TRPCError({
           code: 'NOT_FOUND',
@@ -105,7 +105,7 @@ export const userRouter = createTRPCRouter({
   delete: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const currentUser = await db.user.findById(ctx.userId);
+      const currentUser = await services.user.findById(ctx.userId);
       if (currentUser?.role !== 'admin') {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -113,7 +113,7 @@ export const userRouter = createTRPCRouter({
         });
       }
 
-      const success = await db.user.delete(input.id);
+      const success = await services.user.delete(input.id);
       if (!success) {
         throw new TRPCError({
           code: 'NOT_FOUND',
@@ -127,7 +127,7 @@ export const userRouter = createTRPCRouter({
   // Get current user profile
   me: protectedProcedure
     .query(async ({ ctx }) => {
-      const user = await db.user.findById(ctx.userId);
+      const user = await services.user.findById(ctx.userId);
       if (!user) {
         throw new TRPCError({
           code: 'NOT_FOUND',
